@@ -1,4 +1,8 @@
 {
   "framework": null,
-  "cleanUrls": true
+  "cleanUrls": true,
+  "git": {
+    "deploymentEnabled": false
+  },
+  "ignoreCommand": "exit 0"
 }
