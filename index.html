@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no,viewport-fit=cover">
 <title>LokRealm — Living ASCII World</title>
 <style>
   html,body{
@@ -20,7 +20,7 @@
     user-select:none;
     -webkit-user-select:none;
     display:block;
-    margin:0 auto;
+    margin:0;
     font-size:8px;
   }
   #hud{
@@ -92,8 +92,8 @@
     border:1px solid rgba(127,220,127,0.4);
     border-radius:6px; padding:6px 10px;
   }
-  #gyro-btn{ top:16px; }
-  #invert-gyro-btn{ top:52px; }
+  #gyro-btn{ top:calc(50px + env(safe-area-inset-top)); }
+  #invert-gyro-btn{ top:calc(84px + env(safe-area-inset-top)); }
   #pause-btn{position:fixed;top:10px;right:12px;z-index:45;font:11px monospace;background:rgba(14,24,18,.88)}
   #settings-btn{position:fixed;top:10px;right:94px;z-index:45;font:12px monospace;background:rgba(14,24,18,.88)}
   #map-btn,#pack-btn,#realm-btn{position:fixed;top:10px;z-index:45;font:11px monospace;background:rgba(14,24,18,.88)}
@@ -102,6 +102,9 @@
   button:hover,button:focus{background:#293829;outline:1px solid #c8a85b}
   .panel{position:fixed;z-index:30;color:#e8d7a2;background:rgba(7,10,8,.94);border:1px solid #71865a;
     box-shadow:0 10px 40px #000;padding:14px;font:12px/1.45 monospace;max-width:min(440px,calc(100vw - 42px))}
+  body:not(.debug) :is(#hud,#debug-hud){display:none} /* open with ?debug to see the readouts */
+  body:has(#main-menu:not(.hidden)) :is(#map-btn,#pack-btn,#realm-btn,#pause-btn,#settings-btn,#gyro-btn,#invert-gyro-btn,#action-btn,#crosshair,#touch-hint,#hint){display:none}
+  body:not(:has(#main-menu:not(.hidden))) [data-lok-account-badge]{display:none}
   .hidden{display:none!important}.panel h1,.panel h2{margin:0 0 9px;color:#f4d77c}.panel p{color:#aebb9b}
   #main-menu{inset:50% auto auto 50%;transform:translate(-50%,-50%);text-align:center;min-width:min(360px,75vw)}
   #main-menu button{display:block;width:100%;margin:7px 0}
@@ -140,8 +143,8 @@
 <button id="map-btn" class="touch-ui" aria-label="Toggle minimap">MAP</button>
 <button id="pack-btn" class="touch-ui" aria-label="Toggle inventory">PACK</button>
 <button id="realm-btn" class="touch-ui" aria-label="Open settlement ledger">REALM</button>
-<button id="pause-btn" aria-label="Pause game">▶ RESUME</button>
-<button id="settings-btn" aria-label="Open settings">⚙</button>
+<button id="pause-btn" aria-label="Pause game">RESUME</button>
+<button id="settings-btn" aria-label="Open settings">SETTINGS</button>
 <div id="crosshair">+</div>
 <button id="action-btn" class="touch-ui">USE</button>
 <div id="toast" class="hidden"></div>
@@ -186,8 +189,11 @@
    ===================================================================== */
 
 // ---------------- CONFIG ----------------
-const COLS = 120, ROWS = 56;
-const FOV = Math.PI / 3;
+// The character grid is sized by fitScreen() so the world always fills the window, on any screen shape.
+let COLS = 120, ROWS = 56, FONT_PX = 8;
+let HALF_TAN = Math.tan(Math.PI / 6); // half the horizontal view, as a tangent
+let VIEW_ROWS = ROWS;                 // rows a one-unit-tall wall covers at distance 1
+const MAX_CELLS = 6720;               // the original 120 x 56 budget, so frame cost stays the same
 const MOVE_SPEED = 3.2, TURN_SPEED = 2.4, MOUSE_SENS = 0.0025;
 const JOYSTICK_RADIUS = 45;
 const LOOK_TURN_SPEED = 2.2, LOOK_PITCH_SPEED = 6; // rad/sec, pitch-units/sec at full stick deflection
@@ -506,7 +512,7 @@ function generateWorld(seed=worldSeed){
   WATER=Array.from({length:MAPH},(_,y)=>Array.from({length:MAPW},(_,x)=>BASE_GROUND[y][x]==="w"?.46:0));
   WATER_SOURCES=Array.from({length:MAPH},(_,y)=>Array.from({length:MAPW},(_,x)=>BASE_GROUND[y][x]==="w"&&hashNoise(x+131,y+71)>.58));
   const saved=localStorage.getItem("lokrealm-world-"+worldSeed);if(saved)try{const d=JSON.parse(saved);if(d.map)MAP=d.map;if(d.ground)GROUND=d.ground;if(d.baseGround)BASE_GROUND=d.baseGround;if(d.elevation)ELEVATION=d.elevation;if(d.water)WATER=d.water;if(d.waterSources)WATER_SOURCES=d.waterSources;if(d.heights)HEIGHTS=d.heights;if(d.cellMeta)CELL_META=d.cellMeta;if(d.structures)STRUCTURES=d.structures;if(d.settlements)SETTLEMENTS=d.settlements;if(d.factions)FACTIONS=d.factions;if(d.playerHold)playerHold=d.playerHold;if(d.simulationDay)simulationDay=d.simulationDay;if(d.wood!==undefined)inventory.wood=d.wood;if(d.coin!==undefined)inventory.coin=d.coin}catch(e){}
-  player.x=24.5;player.y=25.5;player.angle=-Math.PI/2;refreshUI();renderSettlementLedger();
+  player.x=24.5;player.y=25.5;player.angle=openView();refreshUI();renderSettlementLedger();
 }
 function tileAt(x,y){const xi=Math.floor(x),yi=Math.floor(y);if(xi<0||yi<0||xi>=MAPW||yi>=MAPH)return 1;return Number(MAP[yi][xi])||0}
 
@@ -569,6 +575,27 @@ window.addEventListener("keydown", e => {
 window.addEventListener("keyup",   e => { keys[e.key.toLowerCase()] = false; });
 
 const screenEl = document.getElementById("screen");
+function fitScreen() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const probe = document.createElement("span");
+  probe.textContent = "M".repeat(100);
+  probe.style.cssText = "position:absolute;visibility:hidden;font:bold 100px 'Courier New',monospace";
+  document.body.appendChild(probe);
+  const charRatio = probe.getBoundingClientRect().width / 10000 || 0.6;
+  probe.remove();
+  FONT_PX = Math.max(7, Math.sqrt(w * h / (charRatio * MAX_CELLS)));
+  COLS = Math.ceil(w / (FONT_PX * charRatio));
+  ROWS = Math.ceil(h / FONT_PX);
+  // Wide screens see more to the sides; tall phones keep a usable view instead of a keyhole.
+  const natural = 0.45 * w / h;
+  HALF_TAN = Math.min(1, Math.max(0.36, natural));
+  VIEW_ROWS = ROWS * natural / HALF_TAN;
+  screenEl.style.fontSize = FONT_PX + "px";
+}
+window.addEventListener("resize", fitScreen);
+fitScreen();
+const DEBUG = new URLSearchParams(location.search).has("debug");
+document.body.classList.toggle("debug", DEBUG);
 const isTouchDevice = ("ontouchstart" in window) || navigator.maxTouchPoints > 0 || window.matchMedia("(pointer: coarse)").matches;
 if (!isTouchDevice) {
   document.body.addEventListener("click", e => {
@@ -737,7 +764,7 @@ function refreshUI(){
 function showToast(message){const el=$("toast");el.textContent=message;el.classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.add("hidden"),1800)}
 function togglePanel(id,redraw=false){$(id).classList.toggle("hidden");if(redraw&&!$(id).classList.contains("hidden"))drawMap()}
 function closeOverlays(){["dialogue","inventory","editor","settlements-panel","settings-panel"].forEach(id=>$(id).classList.add("hidden"))}
-function syncPauseButton(){const b=$("pause-btn");if(b)b.textContent=paused?"▶ RESUME":"Ⅱ PAUSE"}
+function syncPauseButton(){const b=$("pause-btn");if(b)b.textContent=paused?"RESUME":"PAUSE"}
 function syncCinematicControl(){const b=$("cinematic-toggle");if(b)b.textContent=cinematicSurfaces?"On":"Off";const mode=$("surface-mode");if(mode)mode.textContent=cinematicSurfaces?"ON":"CLASSIC"}
 let settingsReturnToMenu=true;
 function openSettings(fromMenu=false){
@@ -978,6 +1005,17 @@ function update(dt) {
 }
 
 // ---------------- RAYCAST (DDA) ----------------
+// Face the longest clear view, so a new or loaded realm never opens nose-first on a wall.
+function openView() {
+  let best = -Math.PI / 2, score = -1;
+  for (let i = 0; i < 16; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 8;
+    const s = Math.min(castRay(a).dist, 14) + 0.5 * Math.min(castRay(a - 0.3).dist, 14) + 0.5 * Math.min(castRay(a + 0.3).dist, 14);
+    if (s > score) { score = s; best = a; }
+  }
+  return best;
+}
+
 function castRay(rayAngle) {
   const dirX = Math.cos(rayAngle), dirY = Math.sin(rayAngle);
   let mapX = Math.floor(player.x), mapY = Math.floor(player.y);
@@ -1027,7 +1065,7 @@ function render() {
   // ---- wall + floor pass ----
   for (let col = 0; col < COLS; col++) {
     const cameraX = (2 * col) / COLS - 1;
-    const rayAngle = player.angle + Math.atan(cameraX * Math.tan(FOV / 2));
+    const rayAngle = player.angle + Math.atan(cameraX * HALF_TAN);
     const { dist, side, material, mapX, mapY } = castRay(rayAngle);
     const correctedDist = dist * Math.cos(rayAngle - player.angle);
     depthBuffer[col] = correctedDist;
@@ -1039,7 +1077,7 @@ function render() {
     // Classic mode preserves low fences/pillars. Cinematic mode gives every
     // hit a complete shell so the raycaster never exposes the empty backdrop.
     const cellHeight=cinematicSurfaces?Math.max(.96,rawHeight):rawHeight;
-    const wallHeight = Math.min(ROWS, Math.floor((ROWS / (correctedDist + 0.0001)) * cellHeight));
+    const wallHeight = Math.min(ROWS, Math.floor((VIEW_ROWS / (correctedDist + 0.0001)) * cellHeight));
     const wallTop = Math.max(0, horizon - Math.floor(wallHeight / 2));
     const wallBottom = Math.min(ROWS - 1, horizon + Math.floor(wallHeight / 2));
 
@@ -1064,7 +1102,7 @@ function render() {
       } else {
         const floorDepth = row - horizon;
         const fi = Math.min(FLOOR_CHARS.length - 1, Math.floor(floorDepth / 5));
-        const floorDist=ROWS/Math.max(1,(row-horizon)*1.75);
+        const floorDist=VIEW_ROWS/Math.max(1,(row-horizon)*1.75);
         const fx=Math.floor(player.x+Math.cos(rayAngle)*floorDist),fy=Math.floor(player.y+Math.sin(rayAngle)*floorDist);
         const ground=GROUND[fy]&&GROUND[fy][fx]||"g",terrain=TERRAIN[ground]||TERRAIN.g;
         let terrainIndex=Math.min(terrain.chars.length-1,Math.floor(floorDepth/5));
@@ -1083,16 +1121,16 @@ function render() {
     let angleTo = Math.atan2(dy, dx) - player.angle;
     while (angleTo > Math.PI) angleTo -= 2 * Math.PI;
     while (angleTo < -Math.PI) angleTo += 2 * Math.PI;
-    if (Math.abs(angleTo) > FOV / 1.4) continue; // outside view cone
+    if (Math.abs(angleTo) > Math.min(1.45, Math.atan(HALF_TAN) * 1.45)) continue; // outside view cone
 
-    const screenXNorm = Math.tan(angleTo) / Math.tan(FOV / 2); // -1..1
+    const screenXNorm = Math.tan(angleTo) / HALF_TAN; // -1..1
     const windShift=spr.wind?Math.round(Math.sin(sceneTime*1.6+spr.wind)*Math.min(2,12/(dist+2))):0;
     const col = Math.floor(((screenXNorm + 1) / 2) * COLS)+windShift;
     if (col < 0 || col >= COLS) continue;
     if (dist >= depthBuffer[col]) continue; // occluded by a wall
 
     const isPerson = spr.type === "npc" || spr.type === "diligy";
-    const size = Math.max(1, Math.floor(ROWS / (dist + 0.0001) * 0.5*(spr.scale||1)));
+    const size = Math.max(1, Math.floor(VIEW_ROWS / (dist + 0.0001) * 0.5*(spr.scale||1)));
     const halfW = Math.max(1, Math.floor(size / 3));
 
     if (isPerson && spriteStyle === "enhanced") {
@@ -1148,7 +1186,7 @@ function render() {
   screenEl.innerHTML = html;
   document.getElementById("pos").textContent =
     `${player.x.toFixed(1)}, ${player.y.toFixed(1)} @ ${(player.angle * 180 / Math.PI).toFixed(0)}°`;
-  document.getElementById("debug-hud").textContent =
+  if (DEBUG) document.getElementById("debug-hud").textContent =
     `starts:${debugTouchStarts} moves:${debugTouchMoves} ends:${debugTouchEnds}\n` +
     `joyId:${joystickTouchId} joyDX:${joyDX.toFixed(2)} joyDY:${joyDY.toFixed(2)}\n` +
     `lookId:${lookTouchId} lookDX:${lookJoyDX.toFixed(2)} lookDY:${lookJoyDY.toFixed(2)}\n` +
@@ -1173,9 +1211,10 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 generateWorld(worldSeed);
+player.angle = openView();
 requestAnimationFrame(loop);
 </script>
-<a data-lok-account-badge href="https://gsix.online/arcade" style="position:fixed;top:8px;right:8px;z-index:1000;padding:6px 9px;border:1px solid #7fdc7f;border-radius:8px;background:#10151d;color:#e8ffff;font:600 11px system-ui;text-decoration:none">GSix account</a>
+<a data-lok-account-badge href="https://gsix.online/arcade" style="position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;z-index:25;padding:6px 9px;border:1px solid #7fdc7f;border-radius:8px;background:#10151d;color:#e8ffff;font:600 11px system-ui;text-decoration:none">GSix account</a>
 <script src="https://gsix.online/lok-account.js" defer></script>
 </body>
 </html>

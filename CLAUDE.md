@@ -141,7 +141,7 @@ go. A second button, "Invert Gyro", flips the tilt-to-pitch sign
 default to inverted (tilt back = look down), so that's the shipped
 default here too; it only affects gyro pitch, not stick/mouse look.
 
-A yellow on-screen debug HUD (`#debug-hud`, touch devices only) shows
+A yellow on-screen debug HUD (`#debug-hud`, touch devices only, open with `?debug`) shows
 live touch-event counts and both sticks'/gyro's current state — keep it
 working; it's what actually diagnosed the orphaned-touch bug above when
 a phone couldn't be debugged any other way.
@@ -156,7 +156,7 @@ python3 -m http.server 8000
 ```
 
 There's no test suite yet — verify changes by playing the map and
-checking the FPS counter (top-left HUD) doesn't regress. For touch/
+checking the FPS counter (open with `?debug`, top-left HUD) doesn't regress. For touch/
 gyro input specifically, test in a real mobile browser (or Chrome
 DevTools device toolbar for touch simulation — it can't simulate
 `deviceorientation` events, so gyro needs a real device).
