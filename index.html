@@ -24,12 +24,12 @@
     font-size:8px;
   }
   #hud{
-    position:fixed; top:6px; left:8px;
+    position:fixed; top:calc(6px + var(--lok-top,env(safe-area-inset-top,0px))); left:8px;
     font-family:monospace; color:#7fdc7f; font-size:12px;
     opacity:0.85; pointer-events:none;
   }
   #hint{
-    position:fixed; bottom:6px; left:8px;
+    position:fixed; bottom:calc(6px + var(--lok-bottom,env(safe-area-inset-bottom,0px))); left:8px;
     font-family:monospace; color:#557; font-size:11px;
     opacity:0.75; pointer-events:none;
   }
@@ -39,7 +39,7 @@
     #hint{ display:none; } /* replaced by #touch-hint on touch devices */
   }
   #touch-hint{
-    position:fixed; bottom:6px; right:8px;
+    position:fixed; bottom:calc(6px + var(--lok-bottom,env(safe-area-inset-bottom,0px))); right:8px;
     font-family:monospace; color:#557; font-size:11px;
     opacity:0.75; pointer-events:none; text-align:right;
   }
@@ -80,7 +80,7 @@
     pointer-events:none;
   }
   #debug-hud{
-    position:fixed; top:28px; left:8px;
+    position:fixed; top:calc(28px + var(--lok-top,env(safe-area-inset-top,0px))); left:8px;
     font-family:monospace; color:#ff0; font-size:10px;
     background:rgba(0,0,0,0.6); padding:4px 6px;
     white-space:pre; pointer-events:none; z-index:9998;
@@ -92,11 +92,11 @@
     border:1px solid rgba(127,220,127,0.4);
     border-radius:6px; padding:6px 10px;
   }
-  #gyro-btn{ top:calc(50px + env(safe-area-inset-top)); }
-  #invert-gyro-btn{ top:calc(84px + env(safe-area-inset-top)); }
-  #pause-btn{position:fixed;top:10px;right:12px;z-index:45;font:11px monospace;background:rgba(14,24,18,.88)}
-  #settings-btn{position:fixed;top:10px;right:94px;z-index:45;font:12px monospace;background:rgba(14,24,18,.88)}
-  #map-btn,#pack-btn,#realm-btn{position:fixed;top:10px;z-index:45;font:11px monospace;background:rgba(14,24,18,.88)}
+  #gyro-btn{ top:calc(50px + var(--lok-top,env(safe-area-inset-top,0px))); }
+  #invert-gyro-btn{ top:calc(84px + var(--lok-top,env(safe-area-inset-top,0px))); }
+  #pause-btn{position:fixed;top:calc(10px + var(--lok-top,env(safe-area-inset-top,0px)));right:12px;z-index:45;font:11px monospace;background:rgba(14,24,18,.88)}
+  #settings-btn{position:fixed;top:calc(10px + var(--lok-top,env(safe-area-inset-top,0px)));right:94px;z-index:45;font:12px monospace;background:rgba(14,24,18,.88)}
+  #map-btn,#pack-btn,#realm-btn{position:fixed;top:calc(10px + var(--lok-top,env(safe-area-inset-top,0px)));z-index:45;font:11px monospace;background:rgba(14,24,18,.88)}
   #map-btn{left:10px}#pack-btn{left:62px}#realm-btn{left:122px}
   button{font:inherit;color:#e8d7a2;background:#182018;border:1px solid #71865a;border-radius:4px;padding:7px 10px}
   button:hover,button:focus{background:#293829;outline:1px solid #c8a85b}
@@ -110,10 +110,10 @@
   #main-menu button{display:block;width:100%;margin:7px 0}
   #dialogue{left:50%;bottom:22px;transform:translateX(-50%);width:min(620px,80vw)}
   #dialogue .name{color:#7fdc7f;font-weight:bold}#dialogue .choices button{margin:7px 7px 0 0}
-  #inventory{right:12px;top:96px;min-width:180px}#inventory div{display:flex;justify-content:space-between}
-  #toast{position:fixed;z-index:40;left:50%;top:14%;transform:translateX(-50%);color:#f4d77c;
+  #inventory{right:12px;top:calc(96px + var(--lok-top,env(safe-area-inset-top,0px)));min-width:180px}#inventory div{display:flex;justify-content:space-between}
+  #toast{position:fixed;z-index:40;left:50%;top:calc(14% + var(--lok-top,env(safe-area-inset-top,0px)));transform:translateX(-50%);color:#f4d77c;
     background:#101710dd;border:1px solid #71865a;padding:8px 14px;font:12px monospace;pointer-events:none}
-  #map-panel{left:10px;top:52px;padding:8px;font:7px/1 monospace;color:#9fcf85;max-width:none}
+  #map-panel{left:10px;top:calc(52px + var(--lok-top,env(safe-area-inset-top,0px)));padding:8px;font:7px/1 monospace;color:#9fcf85;max-width:none}
   #map-display{margin:0;white-space:pre;line-height:1;cursor:crosshair}.map-legend{display:block;margin-top:7px;color:#b9cbb0;font:10px/1.2 monospace}
   #editor{right:10px;bottom:10px;width:min(370px,80vw)}#editor button.active{background:#745b2a;color:#fff}
   #settings-panel{left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,82vw)}
@@ -126,10 +126,19 @@
   .meter i{display:block;height:100%;background:#72b36f}.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;color:#aebda7}
   .stat-grid b{display:block;color:#e9d7a5}.race-tag{float:right;color:#83d795}
   #crosshair{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#ffffff88;font:15px monospace;pointer-events:none}
-  #action-btn{position:fixed;right:20px;bottom:132px;width:62px;height:62px;border-radius:50%;display:none;z-index:20}
-  @media(pointer:coarse){#action-btn{display:block}.panel{font-size:11px}#inventory{top:92px}#hud{top:46px}#pause-btn{left:194px;right:auto}#settings-btn{left:287px;right:auto}}
+  #action-btn{position:fixed;right:20px;bottom:calc(132px + var(--lok-bottom,env(safe-area-inset-bottom,0px)));width:62px;height:62px;border-radius:50%;display:none;z-index:20}
+  @media(pointer:coarse){#action-btn{display:block}.panel{font-size:11px}#inventory{top:calc(92px + var(--lok-top,env(safe-area-inset-top,0px)))}#hud{top:calc(46px + var(--lok-top,env(safe-area-inset-top,0px)))}#toast{top:max(14%,calc(122px + var(--lok-top,env(safe-area-inset-top,0px))))}#pause-btn{left:194px;right:auto}#settings-btn{left:262px;right:auto}}
 </style>
-</head>
+    <meta name="theme-color" content="#05070a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="LokRealm">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <script src="https://gsix.online/lok-immersion.js" data-app="lokrealm" data-surface="game" data-calm="pull,press,tap,zoom" defer></script>
+  </head>
 <body>
 <div id="hud">FPS: <span id="fps">0</span> &nbsp; pos: <span id="pos">-</span> &nbsp; surf: <span id="surface-mode">ON</span> &nbsp; sprites: <span id="sprite-style">enhanced</span></div>
 <div id="debug-hud" class="touch-ui"></div>
@@ -1214,7 +1223,7 @@ generateWorld(worldSeed);
 player.angle = openView();
 requestAnimationFrame(loop);
 </script>
-<a data-lok-account-badge href="https://gsix.online/arcade" style="position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;z-index:25;padding:6px 9px;border:1px solid #7fdc7f;border-radius:8px;background:#10151d;color:#e8ffff;font:600 11px system-ui;text-decoration:none">GSix account</a>
+<a data-lok-account-badge href="https://gsix.online/arcade" style="position:fixed;bottom:calc(14px + var(--lok-bottom,env(safe-area-inset-bottom,0px)));left:50%;transform:translateX(-50%);white-space:nowrap;z-index:25;padding:6px 9px;border:1px solid #7fdc7f;border-radius:8px;background:#10151d;color:#e8ffff;font:600 11px system-ui;text-decoration:none">GSix account</a>
 <script src="https://gsix.online/lok-account.js" defer></script>
 </body>
 </html>
