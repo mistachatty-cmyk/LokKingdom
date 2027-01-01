@@ -814,7 +814,7 @@ function interact(){
   const s=nearestSprite(1.65,sp=>INTERACTABLE_TYPES.has(sp.type));if(!s){showToast("Nothing within reach");return}
   if(["tree","pine","oak","birch","autumn"].includes(s.type)){
     s.hp=(s.hp||3)-1;showToast(s.hp>0?"Chop! The trunk holds.":"Tree felled · +3 wood");
-    if(s.hp<=0){s.type="stump";s.solid=false;inventory.wood+=3;refreshUI()}return;
+    if(s.hp<=0){s.type="stump";s.solid=false;inventory.wood+=3;refreshUI();saveWorld(true)}return;
   }
   if(s.type==="npc"||s.type==="diligy"){openDialogue(s);return}
   if(s.type==="sign"){showToast(s.label+" — landmark recorded");return}
@@ -828,10 +828,10 @@ function openDialogue(npc){
   box.querySelector(".text").textContent=npc.lines[Math.floor(worldMinutes/180)%npc.lines.length];
   const choices=box.querySelector(".choices");choices.innerHTML="";
   [["Ask about work",()=>{box.querySelector(".text").textContent=npc.quest}],
-   [npc.race==="diligy"?"Offer 5 wood":"Trade 5 wood",()=>{if(inventory.wood>=5){inventory.wood-=5;inventory.coin+=8;const home=SETTLEMENTS.find(s=>s.id===npc.settlementId);if(home&&home.race==="diligy"){home.resources.livingWood+=5;home.growth+=8;renderSettlementLedger()}refreshUI();showToast(npc.race==="diligy"?"The grove welcomes the timber · +8 coin":"Trade complete · +8 coin")}else showToast("You need 5 wood")}],
+   [npc.race==="diligy"?"Offer 5 wood":"Trade 5 wood",()=>{if(inventory.wood>=5){inventory.wood-=5;inventory.coin+=8;const home=SETTLEMENTS.find(s=>s.id===npc.settlementId);if(home&&home.race==="diligy"){home.resources.livingWood+=5;home.growth+=8;renderSettlementLedger()}refreshUI();saveWorld(true);showToast(npc.race==="diligy"?"The grove welcomes the timber · +8 coin":"Trade complete · +8 coin")}else showToast("You need 5 wood")}],
    ["Goodbye",()=>{box.classList.add("hidden");paused=false;syncPauseButton()}]].forEach(([label,fn])=>{const b=document.createElement("button");b.textContent=label;b.onclick=fn;choices.appendChild(b)});
 }
-function saveWorld(silent=false){localStorage.setItem("lokrealm-world-"+worldSeed,JSON.stringify({version:4,seed:worldSeed,map:MAP,ground:GROUND,baseGround:BASE_GROUND,elevation:ELEVATION,water:WATER,waterSources:WATER_SOURCES,heights:HEIGHTS,cellMeta:CELL_META,structures:STRUCTURES,settlements:SETTLEMENTS,factions:FACTIONS,playerHold,simulationDay,wood:inventory.wood,coin:inventory.coin}));if(!silent)showToast("Realm saved locally")}
+function saveWorld(silent=false){try{localStorage.setItem("lokrealm-world-"+worldSeed,JSON.stringify({version:4,seed:worldSeed,map:MAP,ground:GROUND,baseGround:BASE_GROUND,elevation:ELEVATION,water:WATER,waterSources:WATER_SOURCES,heights:HEIGHTS,cellMeta:CELL_META,structures:STRUCTURES,settlements:SETTLEMENTS,factions:FACTIONS,playerHold,simulationDay,wood:inventory.wood,coin:inventory.coin}))}catch{showToast("Could not save on this device");return}if(!silent)showToast("Realm saved locally")}
 function drawMap(){
   const lines=[];for(let y=0;y<MAPH;y+=2){let row="";for(let x=0;x<MAPW;x++){
     if(Math.floor(player.x)===x&&Math.floor(player.y/2)===Math.floor(y/2)){row+="@";continue}
